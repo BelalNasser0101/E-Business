@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home | Yanki</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-base="">
+<header id="top"></header>
+<main><div class="wrap">
+<section class="hero">
+<h1>One app for everything you love to shop for.</h1>
+<p>A shopping app with the choice of a giant store and the care of a small boutique.</p>
+<a class="btn" href="products.html">Start shopping</a>
+</section>
+<section class="cols">
+<div><h3>Everything in one place</h3><p>Fashion, tech, food and daily needs.</p></div>
+<div><h3>Sellers we check</h3><p>Every seller and product is reviewed.</p></div>
+<div><h3>Delivery in hours</h3><p>Follow your order live on a map.</p></div>
+</section>
+<h2>Shop by section</h2>
+<p><a href="products.html?category=fashion">Fashion</a> &nbsp; <a href="products.html?category=tech">Tech</a> &nbsp; <a href="products.html?category=food">Food</a> &nbsp; <a href="products.html?category=daily">Daily needs</a></p>
+<h2 style="margin-top:34px">Featured products</h2>
+<div class="grid" id="featured"></div>
+<p style="margin-top:34px">Yanki Thrive membership: free fast delivery, early access to new products and rewards for eco-friendly packaging.</p>
+</div></main>
+<footer id="bottom"></footer>
+<script src="js/config.js"></script>
+<script src="js/fake-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+api("GET", "/products").then(function (list) {
+  document.getElementById("featured").innerHTML = list.slice(0, 4).map(productCard).join("");
+}).catch(function (e) {
+  document.getElementById("featured").textContent = e.message;
+});
+</script>
+</body></html>

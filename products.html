@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products | Yanki</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-base="">
+<header id="top"></header>
+<main><div class="wrap">
+<h1>Products</h1>
+<div class="bar">
+<input type="text" id="search" placeholder="Search products">
+<select id="category">
+<option value="">All sections</option>
+<option value="fashion">Fashion</option>
+<option value="tech">Tech</option>
+<option value="food">Food</option>
+<option value="daily">Daily needs</option>
+</select>
+</div>
+<div id="error" class="msg err" style="display:none"></div>
+<div class="grid" id="list"></div>
+</div></main>
+<footer id="bottom"></footer>
+<script src="js/config.js"></script>
+<script src="js/fake-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+var params = new URLSearchParams(location.search);
+document.getElementById("category").value = params.get("category") || "";
+
+function load() {
+  var q = "?search=" + encodeURIComponent(document.getElementById("search").value) +
+          "&category=" + document.getElementById("category").value;
+  api("GET", "/products" + q).then(function (list) {
+    hideMsg("error");
+    document.getElementById("list").innerHTML = list.length ? list.map(productCard).join("") : "<p>No products found.</p>";
+  }).catch(function (e) { showMsg("error", e.message); });
+}
+document.getElementById("search").oninput = load;
+document.getElementById("category").onchange = load;
+load();
+</script>
+</body></html>

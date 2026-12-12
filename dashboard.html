@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Yanki</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-base="../">
+<header id="top"></header>
+<main><div class="wrap">
+<h1>Dashboard</h1>
+<div class="tabs"><button id="tabP" class="on">Products</button><button id="tabO">Orders</button></div>
+<div id="error" class="msg err" style="display:none"></div>
+<div id="products">
+<form id="pform" class="form" style="max-width:none">
+<div class="two">
+<div><label for="pname">Name</label><input type="text" id="pname">
+<label for="pcat">Section</label><select id="pcat"><option value="fashion">Fashion</option><option value="tech">Tech</option><option value="food">Food</option><option value="daily">Daily needs</option></select></div>
+<div><label for="pprice">Price (EGP)</label><input type="number" id="pprice">
+<label for="pstock">Stock</label><input type="number" id="pstock"></div>
+</div>
+<label for="pdesc">Description</label><input type="text" id="pdesc">
+<button type="submit" class="btn" id="psave">Add product</button>
+<button type="button" class="btn light" id="pcancel" style="display:none">Cancel</button>
+</form>
+<table id="ptable" style="margin-top:24px"></table>
+</div>
+<div id="orders" style="display:none"><table id="otable"></table></div>
+</div></main>
+<footer id="bottom"></footer>
+<script src="../js/config.js"></script>
+<script src="../js/fake-api.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireRole(["admin", "staff"], "login.html");
+var me = getUser();
+var editId = null;
+var statuses = ["pending", "shipped", "delivered", "cancelled"];
+
+function fail(e) {
+  if (e.status === 401) { logout(); location.href = "login.html"; return; }
+  showMsg("error", e.message);
+}
+
+function loadProducts() {
+  api("GET", "/products").then(function (list) {
+    var canEdit = me.role === "admin";
+    document.getElementById("ptable").innerHTML = "<tr><th>Name</th><th>Section</th><th>Price</th><th>Stock</th><th></th></tr>" +
+      list.map(function (p) {
+        return "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.category) + "</td><td>" + p.price + "</td><td>" + p.stock + "</td><td>" +
+          (canEdit ? '<button class="btn light small ed" data-id="' + p.id + '">Edit</button> <button class="btn red small del" data-id="' + p.id + '">Delete</button>' : "") +
+          "</td></tr>";
+      }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".ed"), function (b) {
+      b.onclick = function () {
+        var p = list.filter(function (x) { return x.id == b.getAttribute("data-id"); })[0];
+        editId = p.id;
+        document.getElementById("pname").value = p.name;
+        document.getElementById("pcat").value = p.category;
+        document.getElementById("pprice").value = p.price;
+        document.getElementById("pstock").value = p.stock;
+        document.getElementById("pdesc").value = p.description;
+        document.getElementById("psave").textContent = "Save changes";
+        document.getElementById("pcancel").style.display = "inline-block";
+        window.scrollTo(0, 0);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".del"), function (b) {
+      b.onclick = function () {
+        if (!confirm("Delete this product?")) return;
+        api("DELETE", "/products/" + b.getAttribute("data-id")).then(loadProducts).catch(fail);
+      };
+    });
+  }).catch(fail);
+}
+
+function resetForm() {
+  editId = null;
+  document.getElementById("pform").reset();
+  document.getElementById("psave").textContent = "Add product";
+  document.getElementById("pcancel").style.display = "none";
+}
+
+document.getElementById("pform").onsubmit = function (e) {
+  e.preventDefault();
+  hideMsg("error");
+  var data = {
+    name: document.getElementById("pname").value,
+    category: document.getElementById("pcat").value,
+    price: document.getElementById("pprice").value,
+    stock: document.getElementById("pstock").value,
+    description: document.getElementById("pdesc").value
+  };
+  var req = editId ? api("PUT", "/products/" + editId, data) : api("POST", "/products", data);
+  req.then(function () { resetForm(); loadProducts(); }).catch(fail);
+};
+document.getElementById("pcancel").onclick = resetForm;
+
+function loadOrders() {
+  api("GET", "/orders").then(function (list) {
+    document.getElementById("otable").innerHTML = "<tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th><th></th></tr>" +
+      (list.length ? list.map(function (o) {
+        var opts = statuses.map(function (s) { return "<option" + (s === o.status ? " selected" : "") + ">" + s + "</option>"; }).join("");
+        return "<tr><td>" + o.id + "</td><td>" + esc(o.customer) + "<br><span class='muted'>" + esc(o.address) + "</span></td><td>" +
+          o.items.map(function (i) { return esc(i.name) + " x" + i.quantity; }).join("<br>") + "</td><td>" + o.total + " EGP</td><td>" + o.date +
+          '</td><td><select class="st" data-id="' + o.id + '">' + opts + '</select></td><td><button class="btn red small odel" data-id="' + o.id + '">Delete</button></td></tr>';
+      }).join("") : "<tr><td colspan='7'>No orders yet.</td></tr>");
+    Array.prototype.forEach.call(document.querySelectorAll(".st"), function (s) {
+      s.onchange = function () {
+        api("PATCH", "/orders/" + s.getAttribute("data-id"), { status: s.value }).catch(fail);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".odel"), function (b) {
+      b.onclick = function () {
+        if (!confirm("Delete this order?")) return;
+        api("DELETE", "/orders/" + b.getAttribute("data-id")).then(loadOrders).catch(fail);
+      };
+    });
+  }).catch(fail);
+}
+
+function show(tab) {
+  document.getElementById("products").style.display = tab === "p" ? "block" : "none";
+  document.getElementById("orders").style.display = tab === "o" ? "block" : "none";
+  document.getElementById("tabP").className = tab === "p" ? "on" : "";
+  document.getElementById("tabO").className = tab === "o" ? "on" : "";
+  hideMsg("error");
+  if (tab === "o") loadOrders();
+}
+document.getElementById("tabP").onclick = function () { show("p"); };
+document.getElementById("tabO").onclick = function () { show("o"); };
+
+// staff can only manage orders, so the product form is hidden for them
+if (me.role !== "admin") document.getElementById("pform").style.display = "none";
+loadProducts();
+</script>
+</body></html>

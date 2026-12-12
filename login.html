@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in | Yanki</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-base="">
+<header id="top"></header>
+<main><div class="wrap">
+<h1>Log in</h1>
+<div class="form">
+<div id="error" class="msg err" style="display:none"></div>
+<label for="email">Email</label>
+<input type="email" id="email">
+<label for="password">Password</label>
+<input type="password" id="password">
+<button class="btn" id="go">Log in</button>
+<p>New to Yanki? <a href="register.html">Create an account</a></p>
+</div>
+</div></main>
+<footer id="bottom"></footer>
+<script src="js/config.js"></script>
+<script src="js/fake-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.getElementById("go").onclick = function () {
+  hideMsg("error");
+  api("POST", "/auth/login", {
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value
+  }).then(function (data) {
+    saveSession(data);
+    location.href = new URLSearchParams(location.search).get("next") || "index.html";
+  }).catch(function (e) { showMsg("error", e.message); });
+};
+</script>
+</body></html>

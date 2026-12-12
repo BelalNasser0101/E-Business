@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart | Yanki</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-base="">
+<header id="top"></header>
+<main><div class="wrap">
+<h1>Your cart</h1>
+<div id="cartBox"></div>
+<div id="checkout" style="display:none">
+<h2 style="margin-top:30px">Checkout</h2>
+<div class="form">
+<label for="address">Delivery address</label>
+<input type="text" id="address">
+<label for="phone">Phone</label>
+<input type="text" id="phone">
+<div id="error" class="msg err" style="display:none"></div>
+<button class="btn green" id="order">Place order</button>
+</div>
+</div>
+<div id="result" class="msg ok" style="display:none"></div>
+</div></main>
+<footer id="bottom"></footer>
+<script src="js/config.js"></script>
+<script src="js/fake-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+function drawCart() {
+  var cart = getCart();
+  var box = document.getElementById("cartBox");
+  if (!cart.length) {
+    box.innerHTML = '<p>Your cart is empty. <a href="products.html">Browse products</a></p>';
+    document.getElementById("checkout").style.display = "none";
+    return;
+  }
+  var total = 0;
+  var rows = cart.map(function (i, n) {
+    total += i.price * i.quantity;
+    return '<tr><td>' + esc(i.name) + '</td><td>' + i.price + ' EGP</td>' +
+      '<td><input type="number" min="1" value="' + i.quantity + '" style="width:70px" data-n="' + n + '" class="q"></td>' +
+      '<td>' + i.price * i.quantity + ' EGP</td><td><button class="btn light small rm" data-n="' + n + '">Remove</button></td></tr>';
+  }).join("");
+  box.innerHTML = '<table><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr>' + rows +
+    '</table><p class="price" style="font-size:1.2rem">Total: ' + total + ' EGP</p>';
+  document.getElementById("checkout").style.display = "block";
+  Array.prototype.forEach.call(document.querySelectorAll(".q"), function (el) {
+    el.onchange = function () {
+      var c = getCart();
+      c[el.getAttribute("data-n")].quantity = Math.max(1, parseInt(el.value) || 1);
+      saveCart(c); drawCart();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".rm"), function (el) {
+    el.onclick = function () {
+      var c = getCart();
+      c.splice(el.getAttribute("data-n"), 1);
+      saveCart(c); drawCart();
+    };
+  });
+}
+
+document.getElementById("order").onclick = function () {
+  hideMsg("error");
+  if (!getUser()) { location.href = "login.html?next=cart.html"; return; }
+  var items = getCart().map(function (i) { return { productId: i.productId, quantity: i.quantity }; });
+  api("POST", "/orders", {
+    items: items,
+    address: document.getElementById("address").value,
+    phone: document.getElementById("phone").value
+  }).then(function (o) {
+    saveCart([]);
+    document.getElementById("cartBox").innerHTML = "";
+    document.getElementById("checkout").style.display = "none";
+    showMsg("result", "Order #" + o.id + " placed. Total: " + o.total + " EGP.", "ok");
+  }).catch(function (e) {
+    if (e.status === 401) { logout(); location.href = "login.html?next=cart.html"; return; }
+    showMsg("error", e.message);
+  });
+};
+drawCart();
+</script>
+</body></html>

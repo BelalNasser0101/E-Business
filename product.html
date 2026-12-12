@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product | Yanki</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-base="">
+<header id="top"></header>
+<main><div class="wrap">
+<div id="error" class="msg err" style="display:none"></div>
+<div id="box"></div>
+</div></main>
+<footer id="bottom"></footer>
+<script src="js/config.js"></script>
+<script src="js/fake-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+var id = new URLSearchParams(location.search).get("id");
+api("GET", "/products/" + id).then(function (p) {
+  document.getElementById("box").innerHTML =
+    '<div class="two"><div class="card"><div class="pic" style="height:260px">' + esc(p.category) + '</div></div><div>' +
+    '<h1>' + esc(p.name) + '</h1><p class="price" style="font-size:1.4rem">' + p.price + ' EGP</p>' +
+    '<p>' + esc(p.description) + '</p><p class="muted">' + (p.stock > 0 ? p.stock + ' in stock' : 'Out of stock') + '</p>' +
+    '<label for="qty">Quantity</label><input type="number" id="qty" value="1" min="1" max="' + p.stock + '" style="width:90px"><br>' +
+    '<button class="btn" id="add"' + (p.stock < 1 ? ' disabled' : '') + '>Add to cart</button>' +
+    '<div id="done" class="msg ok" style="display:none"></div></div></div>';
+  document.getElementById("add").onclick = function () {
+    var qty = parseInt(document.getElementById("qty").value) || 1;
+    var cart = getCart();
+    var line = cart.filter(function (i) { return i.productId === p.id; })[0];
+    if (line) line.quantity += qty;
+    else cart.push({ productId: p.id, name: p.name, price: p.price, quantity: qty });
+    saveCart(cart);
+    showMsg("done", "Added to your cart.", "ok");
+  };
+}).catch(function (e) { showMsg("error", e.message); });
+</script>
+</body></html>
